@@ -58,7 +58,7 @@ def add_velocity_features(df):
     return df
 
 
-def count_in_window(df, seconds):
+def count_in_window(df, seconds, key="card_id"):
     """For each payment at time t, count the SAME card's payments in [t - seconds, t).
 
     Trick: give every payment one number, key = card_number * BIG + time.
@@ -69,7 +69,7 @@ def count_in_window(df, seconds):
     Payments at exactly time t (including itself) are NOT counted.
     """
     BIG = 10**9  # TransactionDT is at most ~1.6e7, so this keeps cards apart
-    card_num = pd.factorize(df["card_id"])[0].astype("int64")
+    card_num = pd.factorize(df[key])[0].astype("int64")
     key = card_num * BIG + df["TransactionDT"].to_numpy().astype("int64")
 
     order = np.argsort(key, kind="mergesort")
@@ -82,8 +82,70 @@ def count_in_window(df, seconds):
     return counts
 
 
+# ---------------------------------------------------------------- Day 4
+
+def add_uid(df):
+    """A sharper customer ID: card1 + addr1 + the day the account was opened.
+
+    D1 = "days since the card/account started" (a hidden Vesta field).
+    day - D1 = the account's START day, which stays the same for every
+    payment of the same account. Two different people who share card1 and
+    addr1 usually have different start days, so this splits them apart.
+    """
+    df = df.copy()
+    start_day = (df["day"] - df["D1"]).fillna(-1).round().astype("int64")
+    parts = df[["card1", "addr1"]].fillna(-1).astype("int64").astype(str)
+    df["uid"] = parts["card1"] + "_" + parts["addr1"] + "_" + start_day.astype(str)
+    return df
+
+
+def add_uid_features(df):
+    """History features for the sharper uid (past payments only)."""
+    df = df.sort_values("TransactionDT", kind="mergesort").copy()
+    g = df.groupby("uid", sort=False)
+    amt = df["TransactionAmt"].astype("float64")
+
+    df["uid_n_before"] = g.cumcount()
+    df["uid_secs_since_prev"] = df["TransactionDT"] - g["TransactionDT"].shift(1)
+    df["uid_n_last_24h"] = count_in_window(df, 86400, key="uid")
+
+    # mean and standard deviation of the uid's EARLIER amounts
+    n = df["uid_n_before"].replace(0, np.nan)
+    prev_sum = amt.groupby(df["uid"]).cumsum() - amt
+    prev_sq = (amt ** 2).groupby(df["uid"]).cumsum() - amt ** 2
+    mean = prev_sum / n
+    var = (prev_sq / n - mean ** 2).clip(lower=0)
+    df["uid_mean_amt_before"] = mean
+    df["uid_std_amt_before"] = np.sqrt(var)
+    df["uid_amt_vs_mean"] = amt / mean
+    return df
+
+
+def add_distinct_before(df, key, col, name):
+    """How many DIFFERENT values of `col` this key used before this payment,
+    and whether this payment uses a value never seen before for this key.
+
+    Example: key = uid, col = P_emaildomain -> "how many different email
+    domains has this customer used so far?" Missing values count as one value.
+    """
+    df = df.sort_values("TransactionDT", kind="mergesort").copy()
+    val = df[col].astype(object).fillna("MISSING").astype(str)
+    first_time = ~pd.DataFrame({"k": df[key], "v": val}).duplicated()
+    seen_before = first_time.astype(int).groupby(df[key]).cumsum() - first_time.astype(int)
+    df[f"{name}_distinct_before"] = seen_before
+    # new value for a key that already has history = suspicious change
+    has_history = df.groupby(key, sort=False).cumcount() > 0
+    df[f"{name}_is_new"] = (first_time & has_history).astype(int)
+    return df
+
+
 def build_features(df):
     df = add_basic_features(df)
     df = add_card_id(df)
     df = add_velocity_features(df)
+    if "D1" in df.columns:  # Day 4 features (skipped for tiny test data without D1)
+        df = add_uid(df)
+        df = add_uid_features(df)
+        df = add_distinct_before(df, "uid", "P_emaildomain", "uid_email")
+        df = add_distinct_before(df, "uid", "DeviceInfo", "uid_device")
     return df
