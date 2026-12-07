@@ -1,0 +1,4 @@
+model,PR-AUC,ROC-AUC,recall@1%,precision@1%,money@1%,recall@5%,precision@5%,money@5%
+LightGBM – no handling,0.6012,0.9243,0.2321,0.9062,0.1507,0.6231,0.4866,0.6007
+LightGBM – class weights,0.3626,0.8519,0.1916,0.7481,0.0731,0.4443,0.3469,0.2715
+LightGBM – undersampling 1:5,0.59,0.9228,0.2327,0.9087,0.1339,0.6053,0.4727,0.5665
