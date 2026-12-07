@@ -1,0 +1,6 @@
+policy,flagged,alerts_per_day,caught,false_alarms,missed,fraud_$_caught,fraud_$_missed,total_cost_$,saved_$,saved_%
+Flag nothing,0,0.0,0,0,4073,0.0,611127.9,672222.9,0.0,0.0
+Flag everything,118534,2822.2,4073,114461,0,611127.9,0.0,1737280.0,-1065057.1,-158.4
+F1-optimal threshold,3234,77.0,1760,1474,2313,215051.5,396076.4,461681.4,210541.5,31.3
+Cost-optimal threshold,11858,282.3,2761,9097,1312,398053.6,213074.3,383014.3,289208.6,43.0
+Expected-cost rule (amount-aware),9321,221.9,2383,6938,1690,449660.1,161467.8,302802.8,369420.1,55.0

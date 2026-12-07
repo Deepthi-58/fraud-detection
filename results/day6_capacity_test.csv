@@ -1,0 +1,7 @@
+,rank by probability,rank by probability,rank by expected loss (p x amount),rank by expected loss (p x amount)
+,fraud_caught_%,fraud_$_caught_%,fraud_caught_%,fraud_$_caught_%
+review_rate,,,,
+0.5%,13.0,7.6,7.0,24.4
+1.0%,24.4,14.4,12.5,35.0
+2.0%,38.1,27.7,20.6,47.7
+5.0%,53.9,48.2,40.5,67.0
