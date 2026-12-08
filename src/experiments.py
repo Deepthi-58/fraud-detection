@@ -14,7 +14,7 @@ from src.simulator import run_simulation
 
 BASE = {"delay": 14, "budget": 0.01, "policy": "feedback", "explore": 0.15, "rank_by": "prob",
         "report_rate": 1.0, "psi_threshold": 0.1, "hybrid_share": 0.5}
-EXTRA_DEFAULTS = {"report_rate": 1.0, "psi_threshold": 0.1, "hybrid_share": 0.5}
+EXTRA_DEFAULTS = {"report_rate": 1.0, "psi_threshold": 0.1, "hybrid_share": 0.5, "graph": False}
 
 
 def make_configs():
@@ -49,6 +49,27 @@ def make_configs_day8():
     return configs
 
 
+def make_configs_day10():
+    """Day 10: the same simulator, with vs without graph features.
+    Every 'nograph_*' setting already exists from Day 7/8 and is reused."""
+    G = dict(BASE, graph=True)
+    pairs = {
+        "base":              {},                                         # D=14, K=1%, P3
+        "frozen":            {"policy": "never"},                        # no retraining at all
+        "r1.0_delayed":      {"policy": "delayed"},                      # no analyst feedback
+        "r0.25_delayed":     {"policy": "delayed", "report_rate": 0.25}, # 25% reporting
+        "r0.25_feedback":    {"report_rate": 0.25},
+        "delay7":            {"delay": 7},
+        "delay21":           {"delay": 21},
+        "hybrid":            {"rank_by": "hybrid", "hybrid_share": 0.5},
+    }
+    configs = {}
+    for name, change in pairs.items():
+        configs[f"nograph_{name}"] = dict(BASE, **change)
+        configs[f"graph_{name}"] = dict(G, **change)
+    return configs
+
+
 def unique_runs(configs):
     """Several experiments share the BASE setting (e.g. delay14 = budget0.01 =
     policy_feedback). Run each distinct setting only once."""
@@ -67,6 +88,8 @@ def run_key(cfg, seed):
     for k, short in [("report_rate", "R"), ("psi_threshold", "T"), ("hybrid_share", "H")]:
         if cfg.get(k, EXTRA_DEFAULTS[k]) != EXTRA_DEFAULTS[k]:
             key += f"_{short}{cfg[k]}"
+    if cfg.get("graph", False):      # Day 10: graph features switched on
+        key += "_G"
     return key + f"_s{seed}"
 
 
