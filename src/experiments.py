@@ -12,7 +12,9 @@ import pandas as pd
 
 from src.simulator import run_simulation
 
-BASE = {"delay": 14, "budget": 0.01, "policy": "feedback", "explore": 0.15, "rank_by": "prob"}
+BASE = {"delay": 14, "budget": 0.01, "policy": "feedback", "explore": 0.15, "rank_by": "prob",
+        "report_rate": 1.0, "psi_threshold": 0.1, "hybrid_share": 0.5}
+EXTRA_DEFAULTS = {"report_rate": 1.0, "psi_threshold": 0.1, "hybrid_share": 0.5}
 
 
 def make_configs():
@@ -28,6 +30,25 @@ def make_configs():
     return configs
 
 
+def make_configs_day8():
+    """Day 8 experiments."""
+    configs = {}
+    # 5) partial reporting: only a share of missed fraud ever becomes a chargeback
+    for r in [1.0, 0.5, 0.25]:
+        for p in ["delayed", "feedback", "explore"]:
+            configs[f"report{r}_{p}"] = dict(BASE, report_rate=r, policy=p)
+    # 6) drift-triggered retraining vs fixed schedules
+    configs["sched_never"] = dict(BASE, policy="never")
+    configs["sched_weekly"] = dict(BASE, policy="feedback")
+    for t in [0.02, 0.05]:
+        configs[f"triggered_psi{t}"] = dict(BASE, policy="triggered", psi_threshold=t)
+    # 7) hybrid queue: half by probability, half by expected loss
+    configs["queue_prob"] = dict(BASE, rank_by="prob")
+    configs["queue_hybrid"] = dict(BASE, rank_by="hybrid", hybrid_share=0.5)
+    configs["queue_loss"] = dict(BASE, rank_by="loss")
+    return configs
+
+
 def unique_runs(configs):
     """Several experiments share the BASE setting (e.g. delay14 = budget0.01 =
     policy_feedback). Run each distinct setting only once."""
@@ -39,8 +60,14 @@ def unique_runs(configs):
 
 
 def run_key(cfg, seed):
-    return (f"D{cfg['delay']}_K{cfg['budget']}_{cfg['policy']}_E{cfg['explore']}"
-            f"_{cfg['rank_by']}_s{seed}")
+    key = (f"D{cfg['delay']}_K{cfg['budget']}_{cfg['policy']}_E{cfg['explore']}"
+           f"_{cfg['rank_by']}")
+    # Day 8 settings are only added to the name when they differ from the default,
+    # so Day 7's saved runs keep their names and are reused, not recomputed
+    for k, short in [("report_rate", "R"), ("psi_threshold", "T"), ("hybrid_share", "H")]:
+        if cfg.get(k, EXTRA_DEFAULTS[k]) != EXTRA_DEFAULTS[k]:
+            key += f"_{short}{cfg[k]}"
+    return key + f"_s{seed}"
 
 
 def run_grid(feats, configs, seeds=(0, 1, 2), out_dir="../results/sim_runs"):
@@ -52,9 +79,30 @@ def run_grid(feats, configs, seeds=(0, 1, 2), out_dir="../results/sim_runs"):
             print(f"[{i}/{len(todo)}] skip (already done): {run_key(cfg, seed)}")
             continue
         t = time.time()
-        log, _ = run_simulation(feats, seed=seed, verbose=False, **cfg)
+        log, retrains = run_simulation(feats, seed=seed, verbose=False, **cfg)
         log.to_parquet(path)
+        if len(retrains):
+            retrains.to_csv(path.replace(".parquet", "_retrains.csv"), index=False)
         print(f"[{i}/{len(todo)}] done in {time.time() - t:.0f} s: {run_key(cfg, seed)}")
+
+
+def count_retrains(cfg, seeds=(0, 1, 2), out_dir="../results/sim_runs"):
+    """Average number of actual retrains for a setting (0 for 'never')."""
+    counts = []
+    for seed in seeds:
+        path = os.path.join(out_dir, run_key(cfg, seed) + "_retrains.csv")
+        if os.path.exists(path):
+            r = pd.read_csv(path)
+            counts.append(int(r["retrained"].sum()) if "retrained" in r else len(r))
+        elif cfg["policy"] == "never":
+            counts.append(0)
+        else:
+            # fixed weekly schedule (Day 7 runs saved no retrain file): one retrain per week
+            log_path = os.path.join(out_dir, run_key(cfg, seed) + ".parquet")
+            if os.path.exists(log_path):
+                idx = pd.read_parquet(log_path).index
+                counts.append((idx.max() - idx.min()) // 7)
+    return float(np.mean(counts)) if counts else np.nan
 
 
 def load_runs(configs, seeds=(0, 1, 2), out_dir="../results/sim_runs"):
