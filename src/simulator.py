@@ -16,6 +16,7 @@ Retraining policies:
 import numpy as np
 import pandas as pd
 import lightgbm as lgb
+from sklearn.metrics import average_precision_score
 
 from src.model_data import fit_categories, fit_frequency_maps, make_lgbm_matrix
 
@@ -73,8 +74,12 @@ def fit_fast_lgbm(train_df, normal_per_fraud=5, seed=0):
 
 # ---------------------------------------------------------------- the simulation
 def run_simulation(feats, delay=14, budget=0.01, policy="feedback", explore=0.15,
-                   warmup_days=60, retrain_every=7, seed=0, verbose=True):
-    """Returns (daily_log, retrain_log). Each row of daily_log = one simulated day."""
+                   warmup_days=60, retrain_every=7, seed=0, rank_by="prob", verbose=True):
+    """Returns (daily_log, retrain_log). Each row of daily_log = one simulated day.
+
+    rank_by="prob": analysts review the payments with the highest fraud probability
+    rank_by="loss": analysts review the highest EXPECTED LOSS = probability x amount
+    """
     feats = feats.sort_values("TransactionDT", kind="mergesort").reset_index(drop=True)
     days = feats["day"].to_numpy()
     first_day = days.min()
@@ -104,7 +109,9 @@ def run_simulation(feats, delay=14, budget=0.01, policy="feedback", explore=0.15
         scores = model.predict_proba(make_lgbm_matrix(rows, maps, cats))[:, 1]
 
         # ---- analysts review part of them
-        reviewed = choose_reviews(scores, budget, explore if policy == "explore" else 0.0, rng)
+        amt_today = rows["TransactionAmt"].to_numpy(dtype="float64")
+        queue = scores * amt_today if rank_by == "loss" else scores
+        reviewed = choose_reviews(queue, budget, explore if policy == "explore" else 0.0, rng)
 
         # ---- when do the labels become known?
         if policy == "delayed":
@@ -121,6 +128,8 @@ def run_simulation(feats, delay=14, budget=0.01, policy="feedback", explore=0.15
             "fraud_caught": int((y[reviewed] == 1).sum()),
             "fraud_$": float((amt * y).sum()),
             "fraud_$_caught": float((amt * y)[reviewed].sum()),
+            # model quality today, independent of the review budget
+            "pr_auc": float(average_precision_score(y, scores)) if 0 < y.sum() < len(y) else np.nan,
         })
 
     log = pd.DataFrame(daily).set_index("day")
