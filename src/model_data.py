@@ -46,10 +46,11 @@ def apply_frequency_maps(df, maps):
     return out
 
 
-def make_lgbm_matrix(df, freq_maps, categories):
+def make_lgbm_matrix(df, freq_maps, categories, extra=()):
     """Features for LightGBM: numbers stay numbers (NaN is fine),
-    text columns become pandas 'category' with the categories seen in train."""
-    X = df[RAW_NUMERIC + ENGINEERED].astype("float32")
+    text columns become pandas 'category' with the categories seen in train.
+    `extra` = additional numeric columns (Day 9: graph features)."""
+    X = df[RAW_NUMERIC + ENGINEERED + list(extra)].astype("float32")
     X = X.join(apply_frequency_maps(df, freq_maps).astype("float32"))
     for c in CATEGORICAL:
         X[c] = to_category(df[c], categories[c])
@@ -67,10 +68,11 @@ def fit_categories(train):
     return {c: sorted(train[c].dropna().astype(str).unique()) for c in CATEGORICAL}
 
 
-def prepare(train, valid, test):
-    """Returns X_train, X_valid, X_test (LightGBM format) and y_train, y_valid, y_test."""
+def prepare(train, valid, test, extra=()):
+    """Returns X_train, X_valid, X_test (LightGBM format) and y_train, y_valid, y_test.
+    `extra` = additional numeric feature columns to include (default: none, as before)."""
     freq_maps = fit_frequency_maps(train)
     cats = fit_categories(train)
-    Xs = [make_lgbm_matrix(d, freq_maps, cats) for d in (train, valid, test)]
+    Xs = [make_lgbm_matrix(d, freq_maps, cats, extra) for d in (train, valid, test)]
     ys = [d["isFraud"].to_numpy() for d in (train, valid, test)]
     return Xs[0], Xs[1], Xs[2], ys[0], ys[1], ys[2]
