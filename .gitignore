@@ -7,3 +7,7 @@ results/sim_runs/
 models/
 frontend/node_modules/
 frontend/dist/
+mlflow.db
+mlartifacts/
+!deploy/models/
+!deploy/data/
