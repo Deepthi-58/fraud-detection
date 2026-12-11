@@ -1,0 +1,22 @@
+# Day 11: the dashboard's look (Streamlit reads this file automatically
+# when you run `streamlit run app/streamlit_app.py` from the project folder)
+[theme]
+base = "light"
+primaryColor = "#2370cd"
+backgroundColor = "#f6f7f9"
+secondaryBackgroundColor = "#f1f3f6"
+textColor = "#191919"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+baseRadius = "10px"
+borderColor = "#e4e7ec"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f6f7f9"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

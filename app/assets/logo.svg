@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="36" viewBox="0 0 168 36">
+  <rect x="0" y="2" width="32" height="32" rx="9" fill="#2370cd"/>
+  <path d="M16 9 L24 12 V18 C24 23 20.5 26.5 16 28 C11.5 26.5 8 23 8 18 V12 Z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M12.5 18 L15 20.5 L19.5 15.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="42" y="17" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#191919">Fraud Ops</text>
+  <text x="42" y="31" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" fill="#666666">Analyst console</text>
+</svg>

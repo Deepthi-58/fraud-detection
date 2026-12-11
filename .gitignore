@@ -4,3 +4,6 @@ data/
 __pycache__/
 .pytest_cache/
 results/sim_runs/
+models/
+frontend/node_modules/
+frontend/dist/
