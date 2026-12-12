@@ -137,9 +137,37 @@ LABELS = {
 }
 
 
+# Vesta masked most columns. Their official descriptions are only:
+#   C1-C14 "counting, e.g. how many addresses are found associated with the payment card"
+#   D1-D15 "timedelta, e.g. days between previous transactions"   (D1 ~ days since the card was first seen)
+#   M1-M9  "match, e.g. names on card and address"
+# So the reasons say what kind of signal it is, without pretending to know more.
+LABELS.update({
+    "card2": "Card issuer group", "card3": "Card country group", "card5": "Card category group",
+    "addr2": "Billing country", "dist2": "Distance (purchaser)", "card1": "Card number group",
+    "addr1": "Billing region", "P_emaildomain": "Purchaser email", "R_emaildomain": "Recipient email",
+    "DeviceInfo": "Device model",
+})
+MATCH_WORDS = {"T": "matched", "F": "did not match"}
+
+
 def _describe(feature, value):
     if feature in READABLE_ALL and not pd.isna(value) and not isinstance(value, str):
         return READABLE_ALL[feature].format(v=float(value))
+    kind, num = feature[:1], feature[1:]
+    if num.isdigit() and kind in "CDM":
+        if pd.isna(value):
+            return {"C": f"Linked-items count C{num} unknown", "D": f"Time gap D{num} unknown",
+                    "M": f"Match check M{num} not done"}[kind]
+        if kind == "C":
+            return f"{float(value):,.0f} linked items (count C{num}, e.g. addresses tied to the card)"
+        if kind == "D":
+            if num == "1":
+                return f"card first seen {float(value):,.0f} days ago (D1)"
+            return f"{float(value):,.0f} days since an earlier event (time gap D{num})"
+        if str(value) in MATCH_WORDS:
+            return f"Match check M{num}: {MATCH_WORDS[str(value)]}"
+        return f"Match check M{num}: type {value}"
     name = LABELS.get(feature, feature)
     if pd.isna(value):
         return f"{name} not available"

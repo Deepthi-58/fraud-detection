@@ -20,6 +20,8 @@ from src.serving import FraudService
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_PATH = os.environ.get("FRAUD_MODEL_PATH", os.path.join(ROOT, "models", "fraud_model.joblib"))
 DEMO_PATH = os.environ.get("FRAUD_DEMO_PATH", os.path.join(ROOT, "data", "demo_payments.parquet"))
+# Shown in the app, so visitors know what data they see ("Synthetic demo data" online).
+DEMO_LABEL = os.environ.get("FRAUD_DEMO_LABEL", "")
 FEEDBACK_PATH = os.environ.get("FRAUD_FEEDBACK_PATH", os.path.join(ROOT, "data", "feedback.csv"))
 
 app = FastAPI(title="Fraud Detection API", version="1.0.0",
@@ -70,7 +72,8 @@ def _clean(df):
 @router.get("/health")
 def health():
     s = service()
-    return {"status": "ok", "model_version": s.model_info()["version"], "demo_payments": len(s.demo)}
+    return {"status": "ok", "model_version": s.model_info()["version"], "demo_payments": len(s.demo),
+            "demo_label": DEMO_LABEL}
 
 
 @router.get("/model")

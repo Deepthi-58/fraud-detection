@@ -30,11 +30,14 @@ function Brand() {
 export default function App() {
   const [open, setOpen] = useState(false);          // mobile menu
   const [online, setOnline] = useState(null);       // API status for the sidebar badge
+  const [demoLabel, setDemoLabel] = useState("");   // e.g. "Synthetic demo data" on the public site
   const location = useLocation();
 
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
-    const check = () => api.health().then(() => setOnline(true), () => setOnline(false));
+    const check = () => api.health().then(
+      (h) => { setOnline(true); setDemoLabel(h?.demo_label || ""); },
+      () => setOnline(false));
     check();
     const t = setInterval(check, 30000);
     return () => clearInterval(t);
@@ -63,6 +66,7 @@ export default function App() {
         <div className="sidebar-foot">
           {online === null ? <Pill ghost label="Checking API…" tone="var(--muted)" />
             : <Pill ghost label={online ? "API connected" : "API offline"} tone={online ? "Low" : "High"} />}
+          {demoLabel && <div style={{ marginTop: 8 }}><Pill ghost label={demoLabel} tone="Medium" /></div>}
         </div>
       </aside>
       <main className="main">
